@@ -1,0 +1,72 @@
+﻿@{
+    ViewData["Title"] = "Create Category";
+}
+
+<h2 class="mb-4">Create Category</h2>
+
+<div id="errorBox" class="alert alert-danger d-none"></div>
+
+<div class="card shadow-sm p-4" style="max-width:600px;">
+    <form id="createCategoryForm">
+        <div class="mb-3">
+            <label for="Name" class="form-label">Name</label>
+            <input id="Name" class="form-control" placeholder="Enter Name..." />
+            <span id="nameError" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">
+            Save Category
+        </button>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function showError(message) {
+            const errorBox = document.getElementById("errorBox");
+            errorBox.classList.remove("d-none");
+            errorBox.innerText = message;
+        }
+
+        function clearError() {
+            const errorBox = document.getElementById("errorBox");
+            errorBox.classList.add("d-none");
+            errorBox.innerText = "";
+            document.getElementById("nameError").innerText = "";
+        }
+
+        document.getElementById("createCategoryForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            clearError();
+
+            const name = document.getElementById("Name").value.trim();
+
+            if (name === "") {
+                document.getElementById("nameError").innerText = "Tên không được để trống";
+                return;
+            }
+
+        apiAjax({
+            url: '/api/categories',
+            type: 'POST',
+            contentType: 'application/json',
+
+            data: JSON.stringify({
+                name: name
+            }),
+
+            success: function (res) {
+                alert(res.message);
+                window.location.href = '/Category/Index';
+            },
+
+            error: function (xhr) {
+
+                if (xhr.status === 401) return;
+
+                showError(xhr.responseJSON?.message || "Tạo thất bại");
+            }
+        });
+        });
+    </script>
+}

@@ -1,0 +1,111 @@
+﻿@{
+    ViewData["Title"] = "Edit Category";
+    var categoryId = ViewBag.CategoryId;
+}
+
+<h2>Edit Category</h2>
+
+<div id="errorBox" class="alert alert-danger d-none"></div>
+
+<form id="editCategoryForm">
+    <input type="hidden" id="Id" value="@categoryId" />
+
+    <div class="mb-3">
+        <label for="Name" class="form-label">Name</label>
+        <input id="Name" class="form-control" />
+        <span id="nameError" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Cập nhật
+    </button>
+
+    <a href="/Category/Index" class="btn btn-secondary">
+        Back
+    </a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        const categoryId = document.getElementById("Id").value;
+
+function loadCategory() {
+
+                    apiAjax({
+                url: '/api/categories/' + categoryId,
+                type: 'GET',
+
+                success: function (result) {
+                    $("#Name").val(result.name ?? "");
+                },
+
+                error: function (xhr) {
+
+                            if (xhr.status === 401) return;
+
+                    if (xhr.status === 404) {
+                        showError(xhr.responseJSON?.message || "Category không tồn tại");
+                        return;
+                    }
+
+                    showError("Có lỗi xảy ra khi tải dữ liệu");
+                }
+            });
+        }
+
+        function showError(message) {
+            const errorBox = document.getElementById("errorBox");
+            errorBox.classList.remove("d-none");
+            errorBox.innerText = message;
+        }
+
+        function clearError() {
+            const errorBox = document.getElementById("errorBox");
+            errorBox.classList.add("d-none");
+            errorBox.innerText = "";
+            document.getElementById("nameError").innerText = "";
+        }
+
+        document.getElementById("editCategoryForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            clearError();
+
+            const name = document.getElementById("Name").value.trim();
+
+            if (name === "") {
+                document.getElementById("nameError").innerText = "Tên không được để trống";
+                return;
+            }
+
+                           apiAjax({
+            url: '/api/categories/' + categoryId,
+            type: 'PUT',
+            contentType: 'application/json',
+
+            data: JSON.stringify({
+                name: name
+            }),
+
+            success: function (res) {
+                alert(res.message);
+                window.location.href = "/Category/Index";
+            },
+
+            error: function (xhr) {
+                        if (xhr.status === 401) return;
+
+                if (xhr.status === 404) {
+                    showError(xhr.responseJSON?.message || "Category không tồn tại");
+                    return;
+                }
+
+                showError(xhr.responseJSON?.message || "Cập nhật thất bại");
+            }
+        });
+        });
+
+        loadCategory();
+    </script>
+}

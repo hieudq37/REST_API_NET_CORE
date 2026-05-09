@@ -1,0 +1,126 @@
+﻿@model Learn_.Net.Models.Task
+
+<h2 class="mb-4">Create Task</h2>
+
+<div id="errorBox" class="alert alert-danger d-none"></div>
+
+<div class="card shadow-sm p-4" style="max-width:600px;">
+    <form id="createTaskForm">
+        <div class="mb-3">
+            <label class="form-label" asp-for="Title"></label>
+            <input asp-for="Title" class="form-control" placeholder="Enter title..." />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" asp-for="Description"></label>
+            <input asp-for="Description" class="form-control" placeholder="Enter description..." />
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" asp-for="DueDate"></label>
+            <input asp-for="DueDate" type="datetime-local" class="form-control" />
+            <span asp-validation-for="DueDate" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Category</label>
+            <select id="CategoryId" name="CategoryId" class="form-select">
+                <option value="">-- Select Category --</option>
+            </select>
+            <span asp-validation-for="CategoryId" class="text-danger"></span>
+        </div>
+
+        <input asp-for="UserId" type="hidden" />
+
+
+        <div class="form-check mb-3">
+            <input asp-for="IsCompleted" class="form-check-input" />
+            <label class="form-check-label" asp-for="IsCompleted"></label>
+        </div>
+
+        
+       
+        <button type="submit" class="btn btn-primary w-100">Save Task</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        function showError(message) {
+            $("#errorBox").removeClass("d-none").text(message);
+        }
+
+        function loadCategories() {
+            apiAjax({
+                url: '/api/categories',
+                type: 'GET',
+                success: function (res) {
+                    let html = '<option value="0">-- Select Category --</option>';
+                    res.forEach(c => {
+                        html += `<option value="${c.id}">${c.name}</option>`;
+                    });
+                    $("#CategoryId").html(html);
+                },
+                error: function () {
+                    showError("Không tải được danh mục");
+                }
+            });
+        }
+
+        $("#createTaskForm").submit(function (e) {
+            e.preventDefault();
+
+            const data = {
+                title: $("#Title").val(),
+                description: $("#Description").val(),
+                dueDate: $("#DueDate").val(),
+                categoryId: parseInt($("#CategoryId").val()),
+                isCompleted: $("#IsCompleted").is(":checked"),
+                userId: $("#UserId").val()
+            };
+
+            apiAjax({
+                url: '/api/tasks',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function (res) {
+                    alert(res.message || "Tạo thành công");
+                    window.location.href = '/Task';
+                },
+                    error: function (xhr) {
+
+            if (xhr.responseJSON) {
+
+                if (xhr.responseJSON.errors) {
+
+                    const errors = xhr.responseJSON.errors;
+
+                    const firstKey = Object.keys(errors)[0];
+                    const firstError = errors[firstKey][0];
+
+                    showError(firstError);
+                    return;
+                }
+
+                if (xhr.responseJSON.message) {
+                    showError(xhr.responseJSON.message);
+                    return;
+                }
+            }
+
+                 showError("Tạo task thất bại");
+            }
+            });
+        });
+
+        $(document).ready(function () {
+            loadCategories();
+        });
+    </script>
+}

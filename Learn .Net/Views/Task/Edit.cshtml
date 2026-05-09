@@ -1,0 +1,163 @@
+﻿@{
+    ViewData["Title"] = "Edit Task";
+    var id = ViewBag.Id;
+}
+
+<h2>Edit Task</h2>
+
+<div id="errorBox" class="alert alert-danger d-none"></div>
+
+<form id="editTaskForm">
+
+    <input type="hidden" id="Id" value="@id" />
+
+    <div class="mb-3">
+        <label>Title</label>
+        <input id="Title" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label>Description</label>
+        <input id="Description" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label>Due Date</label>
+        <input id="DueDate" type="datetime-local" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label>Category</label>
+        <select id="CategoryId" class="form-select">
+            <option value="">-- Select Category --</option>
+        </select>
+    </div>
+
+    <div class="form-check mb-3">
+        <input id="IsCompleted" type="checkbox" class="form-check-input" />
+        <label>Completed</label>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Update
+    </button>
+
+</form>
+
+
+@section Scripts {
+
+    <script>
+
+                const urlParams = new URLSearchParams(window.location.search);
+        const returnPage = urlParams.get("page") || 1;
+
+        const id = $("#Id").val();
+
+        function showError(message) {
+            $("#errorBox").removeClass("d-none").text(message);
+        }
+
+                function loadCategories(selectedId = null) {
+            apiAjax({
+                url: '/api/categories',
+                type: 'GET',
+                success: function (res) {
+
+                    let html = '<option value="">-- Select Category --</option>';
+
+                    res.forEach(c => {
+                        html += `<option value="${c.id}">${c.name}</option>`;
+                    });
+
+                    $("#CategoryId").html(html);
+
+                    if (selectedId !== null && selectedId !== undefined) {
+                        $("#CategoryId").val(selectedId.toString());
+                    }
+                },
+                error: function () {
+                    showError("Không tải được category");
+                }
+            });
+        }
+
+
+               function loadTask() {
+            apiAjax({
+                url: '/api/tasks/' + id,
+                type: 'GET',
+                success: function (task) {
+
+                    console.log(task);
+
+                    $("#Title").val(task.title);
+                    $("#Description").val(task.description);
+
+                    if (task.dueDate) {
+                        $("#DueDate").val(task.dueDate.substring(0, 16));
+                    }
+
+                    $("#IsCompleted").prop("checked", task.isCompleted);
+
+                    loadCategories(task.categoryId);
+                },
+                error: function () {
+                    showError("Không tìm thấy task");
+                }
+            });
+        }
+
+
+        $("#editTaskForm").submit(function(e){
+
+            e.preventDefault();
+
+            const data = {
+
+                categoryId: parseInt($("#CategoryId").val()),
+                title: $("#Title").val(),
+                description: $("#Description").val(),
+                dueDate: $("#DueDate").val(),
+                isCompleted: $("#IsCompleted").is(":checked")
+
+            };
+
+
+            apiAjax({
+
+                url: '/api/tasks/' + id,
+                type: 'PUT',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+
+                success: function(res){
+                    alert(res.message || "Cập nhật thành công");
+                    window.location.href = `/Task?page=${returnPage}`;
+                },
+
+                error: function(xhr){
+
+                    if(xhr.status === 404){
+                        showError("Task không tồn tại");
+                    }
+                    else{
+                        showError("Cập nhật thất bại");
+                    }
+
+                }
+
+            });
+
+        });
+
+
+        $(document).ready(function(){
+
+            loadTask();
+
+        });
+
+    </script>
+
+}

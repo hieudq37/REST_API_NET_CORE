@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Learn .Net/Learn .Net.csproj" />
+  <Project Path="UnitTest/Learn_.Net.Test.csproj" Id="c6bb6e2e-f63f-4ad6-9f99-9770a8c25bbe" />
+</Solution>
